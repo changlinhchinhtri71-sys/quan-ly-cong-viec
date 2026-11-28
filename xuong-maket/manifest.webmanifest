@@ -1,0 +1,32 @@
+{
+ "name": "Xưởng Maket",
+ "short_name": "Xưởng Maket",
+ "description": "Thiết kế maket, bảng biển, thẻ đại biểu, giấy khen — chạy không cần mạng",
+ "lang": "vi",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#efebe3",
+ "theme_color": "#b3261e",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
