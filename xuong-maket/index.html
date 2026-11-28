@@ -96,6 +96,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .fmt:has(input:checked){border-color:var(--red);background:var(--red2)}
 .fmt input{margin-top:3px;accent-color:var(--red);width:18px;height:18px;flex:none}
 .fmt b{display:block}.fmt small{display:block;color:var(--mut);font-size:13px;line-height:1.35;margin-top:2px}
+.box-tent{border:1.5px dashed var(--gold);border-radius:10px;padding:8px 12px;margin:0 0 10px;background:var(--red2)}.box-tent small{display:block;color:var(--mut);font-size:13px;line-height:1.35}
 .fmt em{font-style:normal;font-size:11.5px;background:var(--gold);color:#3a2a00;border-radius:5px;padding:1px 6px;margin-left:4px;white-space:nowrap}
 .bnav{display:none;position:fixed;left:0;right:0;bottom:0;height:64px;grid-template-columns:repeat(5,1fr);background:var(--pan);border-top:1px solid var(--ln);z-index:25;padding-bottom:env(safe-area-inset-bottom)}
 .bnav button{border:0;background:none;display:grid;place-items:center;align-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--mut);position:relative;cursor:pointer}
@@ -232,11 +233,16 @@ const TPL=[
  RC({name:'Dải đỏ',fill:'#e31e24',x:2.6,y:2.6,w:94.8,h:13.4,lock:true}),
  TX({name:'Tên đại hội',text:'ĐẠI HỘI CHI BỘ NHIỆM KỲ 2025 - 2027',font:'Tinos',wt:700,size:5.4,color:'#fff200',x:5,y:3.5,w:90,h:11.5}),
  TX({name:'Chữ lớn',text:'ĐẠI BIỂU',font:'Roboto Condensed',wt:700,size:27,color:'#e31e24',stroke:'#e31e24',sw:.25,x:6,y:21,w:88,h:34})]})},
-{n:'Bảng tên để bàn',f:()=>({name:'Bảng tên để bàn',w:210,h:75,bg:'#fffdf2',data:DS_NAME,items:[
+{n:'Bảng tên để bàn (gập đôi)',f:()=>({name:'Bảng tên để bàn',tent:true,w:210,h:75,bg:'#fffdf2',data:DS_NAME,items:[
  RC({name:'Nền',fill:'#ffffff',fill2:'#fff3c4',grad:'v',x:0,y:0,w:210,h:75,lock:true}),
  FR({name:'Khung kép đỏ',style:'double',c1:'#c8102e',x:3,y:3,w:204,h:69,t:2.4,lock:true}),
  TX({name:'Chức vụ',text:'{Chức vụ}',font:'Arimo',wt:700,size:8,color:'#c8102e',upper:true,x:14,y:12,w:182,h:12}),
  TX({name:'Họ tên',text:'{Họ tên}',font:'Roboto Condensed',wt:700,size:24,color:'#0d2a7a',upper:true,x:12,y:27,w:186,h:36})]})},
+{n:'Bảng tên gập đôi khổ A4',f:()=>({name:'Bảng tên gập đôi A4',tent:true,w:280,h:97,bg:'#fffdf2',data:DS_NAME,items:[
+ RC({name:'Nền',fill:'#ffffff',fill2:'#fff3c4',grad:'v',x:0,y:0,w:280,h:97,lock:true}),
+ FR({name:'Khung kép đỏ',style:'double',c1:'#c8102e',x:4,y:4,w:272,h:89,t:3,lock:true}),
+ TX({name:'Chức vụ',text:'{Chức vụ}',font:'Arimo',wt:700,size:10.5,color:'#c8102e',upper:true,x:18,y:15,w:244,h:15}),
+ TX({name:'Họ tên',text:'{Họ tên}',font:'Roboto Condensed',wt:700,size:32,color:'#0d2a7a',upper:true,x:14,y:34,w:252,h:48})]})},
 {n:'Thẻ đeo có tên',f:()=>({name:'Thẻ đeo có tên',w:90,h:60,bg:'#ffffff',data:DS_NAME,items:[
  RC({name:'Dải đỏ',fill:'#c8102e',fill2:'#e53935',grad:'v',x:0,y:0,w:90,h:15,lock:true}),
  TX({name:'Đơn vị',text:'BAN CHỈ HUY QUÂN SỰ XÃ BẢO THẠNH',font:'Arimo',wt:700,size:4.2,color:'#ffe600',x:4,y:2,w:82,h:11}),
@@ -575,57 +581,67 @@ async function pdfBuild(pages){const enc=new TextEncoder(),parts=[],offs=[];let 
 async function tiles(d,rw,dpi,prog){const k=dpi/25.4;const W=Math.round(d.w*k),H=Math.round(d.h*k);const T=MOB?4000:6000,ov=2;const out=[];const n=Math.ceil(W/T)*Math.ceil(H/T);
  for(let y0=0;y0<H;y0+=T)for(let x0=0;x0<W;x0+=T){const tw=Math.min(T+ov,W-x0),th=Math.min(T+ov,H-y0);const c=document.createElement('canvas');c.width=tw;c.height=th;const x=c.getContext('2d');x.translate(-x0,-y0);render(x,d,k,rw,false);
   const b=await toBlob(c,'image/jpeg',.96);out.push({jpg:new Uint8Array(await b.arrayBuffer()),pw:tw,ph:th,x:x0/k,y:y0/k,w:tw/k,h:th/k});c.width=c.height=0;if(prog&&n>1)prog(out.length,n);await new Promise(r=>setTimeout(r,0))}return out}
-async function exportPDF(opt){const ds=parseDS(doc.data);const rows=opt.all&&ds.rows.length?ds.rows:[curRow()];const pages=[];
- toast('Đang tạo PDF…');await new Promise(r=>setTimeout(r,30));
- if(!opt.impose){let c=0;for(const rw of rows){c++;const ims=await tiles(doc,rw,opt.dpi,(a,b)=>toast(`Đang tạo PDF chất lượng cao… bản ${c}/${rows.length}, phần ${a}/${b}`));pages.push({w:doc.w,h:doc.h,images:ims})}}
- else{const m=8,g=opt.gap;let best=null;for(const[pw,ph]of[[210,297],[297,210]]){const cols=Math.floor((pw-2*m+g)/(doc.w+g)),rws=Math.floor((ph-2*m+g)/(doc.h+g));if(cols*rws>0&&(!best||cols*rws>best.n))best={pw,ph,cols,rws,n:cols*rws}}
-  if(!best){toast('Thiết kế lớn hơn A4, không ghép được. Hãy chọn "Mỗi bản một trang".');return}
-  const{pw,ph,cols,rws,n}=best;const ox=(pw-cols*doc.w-(cols-1)*g)/2,oy=(ph-rws*doc.h-(rws-1)*g)/2;
-  for(let s=0;s<rows.length;s+=n){const p={w:pw,h:ph,images:[],marks:[]};for(let i=0;i<n&&s+i<rows.length;i++){const cI=i%cols,rI=Math.floor(i/cols);const x=ox+cI*(doc.w+g),y=oy+rI*(doc.h+g);
-    for(const t of await tiles(doc,rows[s+i],opt.dpi))p.images.push({...t,x:x+t.x,y:y+t.y});
-    if(opt.marks){const L=3;for(const[px,py]of[[x,y],[x+doc.w,y],[x,y+doc.h],[x+doc.w,y+doc.h]]){const sx=px===x?-1:1,sy=py===y?-1:1;p.marks.push([px+sx*.8,py,px+sx*(L+.8),py],[px,py+sy*.8,px,py+sy*(L+.8)])}}}
-   pages.push(p)}}
- const blob=await pdfBuild(pages);await saveFile(safeName(doc.name)+'.pdf',blob)}
-async function exportPNG(dpi){toast('Đang tạo ảnh…');await new Promise(r=>setTimeout(r,30));const c=renderCanvas(doc,curRow(),dpi);const b=await toBlob(c,'image/png');
- const rw=curRow();const suf=rw?' - '+(Object.values(rw)[0]||''):'';await saveFile(safeName(doc.name+suf)+'.png',b)}
+const unitH=t=>t?doc.h*2:doc.h;
+function tentCanvas(rw,dpi){const H2=doc.h*2;const k=exportPx(doc.w,H2,dpi);const c=document.createElement('canvas');c.width=Math.round(doc.w*k);c.height=Math.round(H2*k);const x=c.getContext('2d');
+ x.save();x.translate(0,doc.h*k);x.beginPath();x.rect(0,0,doc.w*k,doc.h*k);x.clip();render(x,doc,k,rw,false);x.restore();
+ x.save();x.translate(doc.w*k,doc.h*k);x.rotate(Math.PI);x.beginPath();x.rect(0,0,doc.w*k,doc.h*k);x.clip();render(x,doc,k,rw,false);x.restore();
+ x.strokeStyle='#9e9e9e';x.lineWidth=Math.max(1,.25*k);x.setLineDash([2*k,1.5*k]);x.beginPath();x.moveTo(0,doc.h*k);x.lineTo(doc.w*k,doc.h*k);x.stroke();return c}
+const anyCanvas=(rw,dpi,tent)=>tent?tentCanvas(rw,dpi):renderCanvas(doc,rw,dpi);
+async function unitImages(rw,dpi,tent,prog){if(!tent)return tiles(doc,rw,dpi,prog);const c=tentCanvas(rw,dpi);const b=await toBlob(c,'image/jpeg',.96);return[{jpg:new Uint8Array(await b.arrayBuffer()),pw:c.width,ph:c.height,x:0,y:0,w:doc.w,h:doc.h*2}]}
+async function exportPDF(opt){const ds=parseDS(doc.data);const rows=opt.all&&ds.rows.length?ds.rows:[curRow()];const pages=[];const tent=!!opt.tent,UH=unitH(tent);
+ toast('Đang tạo PDF…');await tick();const L=opt.impose?a4Fit(doc.w,UH,tent?1:2):null;
+ if(!L){let c=0;for(const rw of rows){c++;const ims=await unitImages(rw,opt.dpi,tent,(a,b)=>toast(`Đang tạo PDF chất lượng cao… bản ${c}/${rows.length}, phần ${a}/${b}`));pages.push({w:doc.w,h:UH,images:ims})}}
+ else for(let s0=0;s0<rows.length;s0+=L.n){const p={w:L.pw,h:L.ph,images:[],marks:[]};for(let i=0;i<L.n&&s0+i<rows.length;i++){const x=L.ox+(i%L.cols)*(doc.w+L.g),y=L.oy+Math.floor(i/L.cols)*(UH+L.g);
+   for(const t of await unitImages(rows[s0+i],opt.dpi,tent))p.images.push({...t,x:x+t.x,y:y+t.y});p.marks.push(...cutMarks(x,y,doc.w,UH))}pages.push(p)}
+ await saveFile(safeName(doc.name)+(tent?' - gap doi':'')+'.pdf',await pdfBuild(pages))}
+const nameSuf=rw=>rw?' - '+(Object.values(rw)[0]||''):'';
+async function exportPNG(dpi,tent){toast('Đang tạo ảnh…');await tick();const rw=curRow();const c=anyCanvas(rw,dpi,tent);await saveFile(safeName(doc.name+nameSuf(rw))+(tent?' - gap doi':'')+'.png',await toBlob(c,'image/png'))}
 
 /* ---------- modal ---------- */
 function modal(html,bind){$('#mbox').innerHTML=html;$('#modal').classList.add('on');bind&&bind($('#mbox'));const f=$('#mbox').querySelector('button,input,select');f&&f.focus()}
 function closeM(){$('#modal').classList.remove('on')}
 $('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeM()});
 function ask(msg,ok){modal(`<h3>${esc(msg)}</h3><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-x>Thôi</button><button class="btn pri" data-ok>Đồng ý</button></div>`,b=>{b.querySelector('[data-x]').onclick=closeM;b.querySelector('[data-ok]').onclick=()=>{closeM();ok()}})}
-function a4Fit(){let best=null;const m=8,g=4;for(const[pw,ph]of[[210,297],[297,210]]){const cols=Math.floor((pw-2*m+g)/(doc.w+g)),rws=Math.floor((ph-2*m+g)/(doc.h+g));if(cols*rws>=2&&(!best||cols*rws>best.n))best={pw,ph,cols,rws,g,n:cols*rws,ox:(pw-cols*doc.w-(cols-1)*g)/2,oy:(ph-rws*doc.h-(rws-1)*g)/2}}return best}
-function cutMarks(x,y){const L=3,o=.8,r=[];for(const[px,py]of[[x,y],[x+doc.w,y],[x,y+doc.h],[x+doc.w,y+doc.h]]){const sx=px===x?-1:1,sy=py===y?-1:1;r.push([px+sx*o,py,px+sx*(L+o),py],[px,py+sy*o,px,py+sy*(L+o)])}return r}
+function a4Fit(w=doc.w,h=doc.h,min=2){let best=null;const m=8,g=4;for(const[pw,ph]of[[210,297],[297,210]]){const cols=Math.floor((pw-2*m+g)/(w+g)),rws=Math.floor((ph-2*m+g)/(h+g));if(cols*rws>=min&&(!best||cols*rws>best.n))best={pw,ph,cols,rws,g,n:cols*rws,ox:(pw-cols*w-(cols-1)*g)/2,oy:(ph-rws*h-(rws-1)*g)/2}}return best}
+function cutMarks(x,y,w=doc.w,h=doc.h){const L=3,o=.8,r=[];for(const[px,py]of[[x,y],[x+w,y],[x,y+h],[x+w,y+h]]){const sx=px===x?-1:1,sy=py===y?-1:1;r.push([px+sx*o,py,px+sx*(L+o),py],[px,py+sy*o,px,py+sy*(L+o)])}return r}
 const tick=()=>new Promise(r=>setTimeout(r,30));
-async function exportVPDF(opt){const ds=parseDS(doc.data);const rows=opt.all&&ds.rows.length?ds.rows:[curRow()];toast('Đang tạo PDF vector…');await tick();const pages=[];const L=opt.impose?a4Fit():null;
- if(!L){for(const rw of rows)pages.push({w:doc.w,h:doc.h,ops:vecOps(doc,rw)})}
- else for(let s0=0;s0<rows.length;s0+=L.n){const ops=[];for(let i=0;i<L.n&&s0+i<rows.length;i++){const x=L.ox+(i%L.cols)*(doc.w+L.g),y=L.oy+Math.floor(i/L.cols)*(doc.h+L.g);ops.push(...vecOps(doc,rows[s0+i],x,y));
-   for(const[x1,y1,x2,y2]of cutMarks(x,y))ops.push({k:'stroke',d:[['M',x1,y1],['L',x2,y2]],paint:{c:'#555555'},a:1,lw:.15,cap:'butt',join:'miter',dash:[],clips:[]})}pages.push({w:L.pw,h:L.ph,ops})}
- await saveFile(safeName(doc.name)+'.pdf',await pdfVec(pages))}
-async function exportSVG(){toast('Đang tạo SVG…');await tick();const rw=curRow();const s=svgOut(vecOps(doc,rw),doc.w,doc.h);const suf=rw?' - '+(Object.values(rw)[0]||''):'';await saveFile(safeName(doc.name+suf)+'.svg',new Blob([s],{type:'image/svg+xml'}))}
-async function exportJPG(){toast('Đang tạo ảnh…');await tick();const k=2400/Math.max(doc.w,doc.h);const c=document.createElement('canvas');c.width=Math.round(doc.w*k);c.height=Math.round(doc.h*k);render(c.getContext('2d'),doc,k,curRow(),false);
- const rw=curRow();const suf=rw?' - '+(Object.values(rw)[0]||''):'';await saveFile(safeName(doc.name+suf)+'.jpg',await toBlob(c,'image/jpeg',.9))}
+function vecOpsM(d,rw,m){const v=new Vec(m);v.beginPath();v.rect(0,0,d.w*10,d.h*10);v.clip();render(v,d,10,rw,false);return v.ops}
+const lineOp=(x1,y1,x2,y2,c,lw,dash)=>({k:'stroke',d:[['M',x1,y1],['L',x2,y2]],paint:{c},a:1,lw,cap:'butt',join:'miter',dash:dash||[],clips:[]});
+function unitOps(rw,x,y,tent){if(!tent)return vecOps(doc,rw,x,y);
+ return[...vecOpsM(doc,rw,[-.1,0,0,-.1,x+doc.w,y+doc.h]),...vecOps(doc,rw,x,y+doc.h),lineOp(x,y+doc.h,x+doc.w,y+doc.h,'#9e9e9e',.25,[2,1.5])]}
+async function exportVPDF(opt){const ds=parseDS(doc.data);const rows=opt.all&&ds.rows.length?ds.rows:[curRow()];const tent=!!opt.tent,UH=unitH(tent);toast('Đang tạo PDF vector…');await tick();const pages=[];const L=opt.impose?a4Fit(doc.w,UH,tent?1:2):null;
+ if(!L){for(const rw of rows)pages.push({w:doc.w,h:UH,ops:unitOps(rw,0,0,tent)})}
+ else for(let s0=0;s0<rows.length;s0+=L.n){const ops=[];for(let i=0;i<L.n&&s0+i<rows.length;i++){const x=L.ox+(i%L.cols)*(doc.w+L.g),y=L.oy+Math.floor(i/L.cols)*(UH+L.g);ops.push(...unitOps(rows[s0+i],x,y,tent));
+   for(const[x1,y1,x2,y2]of cutMarks(x,y,doc.w,UH))ops.push(lineOp(x1,y1,x2,y2,'#555555',.15))}pages.push({w:L.pw,h:L.ph,ops})}
+ await saveFile(safeName(doc.name)+(tent?' - gap doi':'')+'.pdf',await pdfVec(pages))}
+async function exportSVG(tent){toast('Đang tạo SVG…');await tick();const rw=curRow();const s=svgOut(unitOps(rw,0,0,tent),doc.w,unitH(tent));await saveFile(safeName(doc.name+nameSuf(rw))+(tent?' - gap doi':'')+'.svg',new Blob([s],{type:'image/svg+xml'}))}
+async function exportJPG(tent){toast('Đang tạo ảnh…');await tick();const UH=unitH(tent);const dpi=2400/Math.max(doc.w,UH)*25.4;const rw=curRow();const c=anyCanvas(rw,dpi,tent);
+ await saveFile(safeName(doc.name+nameSuf(rw))+(tent?' - gap doi':'')+'.jpg',await toBlob(c,'image/jpeg',.9))}
 const FMT=[['pdfv','PDF vector','In khổ lớn, gửi nhà in. Chữ và hình là nét vẽ, phóng to bao nhiêu cũng không vỡ.','Khuyên dùng'],
  ['svg','SVG vector','Mở và sửa tiếp bằng CorelDRAW, Illustrator, Inkscape.',''],
  ['pdfr','PDF dạng ảnh','Ảnh nét cao đặt trong PDF. Dùng khi máy in không đọc được bản vector.',''],
  ['png','Ảnh PNG','Ảnh nét cao. Chèn vào Word, trình chiếu, in khổ nhỏ.',''],
  ['jpg','Ảnh JPG nhẹ','Gửi Zalo, Facebook, xem trên điện thoại.','']];
-function fmtInfo(v){const dpi=bestDpi(doc),k=exportPx(doc.w,doc.h,dpi),W=Math.round(doc.w*k),H=Math.round(doc.h*k),fw=Math.round(doc.w*dpi/25.4),fh=Math.round(doc.h*dpi/25.4),N=x=>x.toLocaleString('vi');const one=parseDS(doc.data).rows.length?' Xuất cho người đang chọn trong danh sách.':'';
- if(v==='pdfv')return`Đúng khổ thật ${fmtSize(doc.w,doc.h)}, tỉ lệ 1:1. Chữ đã chuyển thành nét nên máy nhà in không cần cài phông.`;
- if(v==='svg')return`Đúng khổ thật ${fmtSize(doc.w,doc.h)}. Chữ đã chuyển thành nét.${one}`;
- if(v==='pdfr')return`${dpi} dpi · ${N(fw)} × ${N(fh)} điểm ảnh. Khổ lớn được ghép từ nhiều mảnh liền nhau.`;
+function fmtInfo(v,tent){const UH=unitH(tent);const dpi=bestDpi(doc),k=exportPx(doc.w,UH,dpi),W=Math.round(doc.w*k),H=Math.round(UH*k),fw=Math.round(doc.w*dpi/25.4),fh=Math.round(UH*dpi/25.4),N=x=>x.toLocaleString('vi');const one=parseDS(doc.data).rows.length&&(v==='svg'||v==='png'||v==='jpg')?' Xuất cho người đang chọn trong danh sách.':'';
+ const sz=fmtSize(doc.w,UH)+(tent?` (2 mặt, mỗi mặt ${fmtSize(doc.w,doc.h)})`:'');
+ if(v==='pdfv')return`Đúng khổ thật ${sz}, tỉ lệ 1:1. Chữ đã chuyển thành nét nên máy nhà in không cần cài phông.`;
+ if(v==='svg')return`Đúng khổ thật ${sz}. Chữ đã chuyển thành nét.${one}`;
+ if(v==='pdfr')return`${dpi} dpi · ${N(fw)} × ${N(fh)} điểm ảnh.`;
  if(v==='png')return(W<fw-2?`Giới hạn ${N(W)} × ${N(H)} điểm ảnh để máy không bị treo. Muốn nét hơn cho khổ lớn, chọn PDF vector.`:`${dpi} dpi · ${N(W)} × ${N(H)} điểm ảnh.`)+one;
- const q=2400/Math.max(doc.w,doc.h);return`${N(Math.round(doc.w*q))} × ${N(Math.round(doc.h*q))} điểm ảnh, dung lượng nhỏ.${one}`}
-function exportDlg(){const ds=parseDS(doc.data),n=ds.rows.length,L=a4Fit();
+ const q=2400/Math.max(doc.w,UH);return`${N(Math.round(doc.w*q))} × ${N(Math.round(UH*q))} điểm ảnh, dung lượng nhỏ.${one}`}
+function exportDlg(){const ds=parseDS(doc.data),n=ds.rows.length;const canTent=doc.w>=doc.h;
  modal(`<h3>Xuất tệp</h3><div class="fmts">${FMT.map(([v,t,d,tag],i)=>`<label class="fmt"><input type="radio" name="xf" value="${v}" ${i?'':'checked'}><span><b>${t}${tag?`<em>${tag}</em>`:''}</b><small>${d}</small></span></label>`).join('')}</div>
- <div id="xOpt">${n?`<label class="chk"><input type="checkbox" id="xAll" checked> In cả danh sách (${n} bản)</label>`:''}${L?`<label class="chk"><input type="checkbox" id="xImp" checked> Ghép ${L.n} bản lên một tờ A4, kèm vạch cắt</label>`:''}</div>
+ ${canTent?`<div class="box-tent"><label class="chk"><input type="checkbox" id="xTent" ${doc.tent?'checked':''}> <b>Bảng tên gập đôi</b></label><small>In thêm mặt sau lộn ngược ở nửa trên. Gập theo đường nét đứt ở giữa thì đứng trước hay sau bàn đều đọc đúng chiều.</small></div>`:''}
+ <div id="xOpt">${n?`<label class="chk"><input type="checkbox" id="xAll" checked> In cả danh sách (${n} bản)</label>`:''}<label class="chk" id="xImpL"><input type="checkbox" id="xImp" checked> <span id="xImpT"></span></label></div>
  <div class="hint" id="xInfo"></div>
  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-x>Đóng</button><button class="btn pri" id="xGo">Xuất tệp</button></div>`,b=>{
-  const val=()=>b.querySelector('input[name=xf]:checked').value;
-  const upd=()=>{const v=val();b.querySelector('#xOpt').style.display=(v==='pdfv'||v==='pdfr')?'':'none';b.querySelector('#xInfo').textContent=fmtInfo(v)};
-  b.querySelectorAll('input[name=xf]').forEach(r=>r.onchange=upd);upd();b.querySelector('[data-x]').onclick=closeM;
-  b.querySelector('#xGo').onclick=async()=>{const v=val();const opt={all:!!b.querySelector('#xAll')?.checked,impose:!!b.querySelector('#xImp')?.checked};closeM();
-   try{if(v==='pdfv')await exportVPDF(opt);else if(v==='svg')await exportSVG();else if(v==='pdfr')await exportPDF({dpi:bestDpi(doc),...opt,marks:true,gap:4});else if(v==='png')await exportPNG(bestDpi(doc));else await exportJPG()}
+  const val=()=>b.querySelector('input[name=xf]:checked').value;const tentOn=()=>!!b.querySelector('#xTent')?.checked;
+  const upd=()=>{const v=val(),t=tentOn();const L=a4Fit(doc.w,unitH(t),t?1:2);const pdf=v==='pdfv'||v==='pdfr';b.querySelector('#xOpt').style.display=pdf?'':'none';
+   b.querySelector('#xImpL').style.display=L?'':'none';if(L)b.querySelector('#xImpT').textContent=L.n>1?`Ghép ${L.n} bản lên một tờ A4, kèm vạch cắt`:'Đặt giữa tờ giấy A4, kèm vạch cắt';
+   b.querySelector('#xInfo').textContent=fmtInfo(v,t)};
+  b.querySelectorAll('input[name=xf]').forEach(r=>r.onchange=upd);const xt=b.querySelector('#xTent');if(xt)xt.onchange=()=>{doc.tent=xt.checked;autosave();upd()};upd();b.querySelector('[data-x]').onclick=closeM;
+  b.querySelector('#xGo').onclick=async()=>{const v=val(),t=tentOn();const L=a4Fit(doc.w,unitH(t),t?1:2);const opt={all:!!b.querySelector('#xAll')?.checked,impose:!!L&&!!b.querySelector('#xImp')?.checked,tent:t};closeM();
+   try{if(v==='pdfv')await exportVPDF(opt);else if(v==='svg')await exportSVG(t);else if(v==='pdfr')await exportPDF({dpi:bestDpi(doc),...opt});else if(v==='png')await exportPNG(bestDpi(doc),t);else await exportJPG(t)}
    catch(e){console.error(e);toast('Không xuất được (máy thiếu bộ nhớ). Hãy thử PDF vector.')}}})}
 
 /* ---------- properties panel ---------- */
