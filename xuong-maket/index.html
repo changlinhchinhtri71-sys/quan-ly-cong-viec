@@ -132,6 +132,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
  <button class="tb desk" id="bOpen">Mở tệp</button>
  <button class="tb desk" id="bSave">Lưu tệp</button>
  <button class="tb mob" id="bMenu" aria-label="Mở, lưu tệp">Tệp</button>
+ <button class="tb" id="bInstall" hidden>⬇ Cài app</button>
  <button class="tb gold" id="bExport">Xuất tệp</button>
 </header>
 <div class="main">
@@ -937,6 +938,14 @@ async function start(){const tests=[];for(const[fam,wt,st,ur,b64]of FONTDATA){co
  let saved=null;try{saved=JSON.parse(localStorage.getItem('xm-cur')||'null')}catch(e){}
  if(saved&&saved.doc&&Array.isArray(saved.doc.items)){loadAssets(saved.assets);doc=saved.doc}else doc=TPL[0].f();
  fit();after();thumbs()}
+{let dp=null;const B=document.getElementById('bInstall');const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ const iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(!sa){B.hidden=false}
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(!sa)B.hidden=false});
+ window.addEventListener('appinstalled',()=>{B.hidden=true;toast('Đã cài Xưởng Maket. Mở từ biểu tượng khiên sao vàng.')});
+ B.onclick=async()=>{if(dp){dp.prompt();try{const r=await dp.userChoice;if(r.outcome==='accepted')B.hidden=true}catch(e){}dp=null;return}
+  const msg=iOS?'<ol class="steps" style="padding-left:20px"><li>Mở trang này bằng <b>Safari</b>.</li><li>Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên).</li><li>Chọn <b>Thêm vào MH chính</b> rồi bấm <b>Thêm</b>.</li></ol>':(MOB?'<ol style="padding-left:20px"><li>Mở trang này bằng <b>Chrome</b>.</li><li>Bấm <b>⋮</b> ở góc trên bên phải.</li><li>Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</li></ol>':'<ol style="padding-left:20px"><li>Mở trang này bằng <b>Chrome</b> hoặc <b>Edge</b>.</li><li>Bấm biểu tượng <b>Cài đặt</b> ở cuối thanh địa chỉ, hoặc menu <b>⋮</b> → <b>Cài đặt Xưởng Maket</b> (Edge: <b>Ứng dụng → Cài đặt trang này dưới dạng ứng dụng</b>).</li><li>Ứng dụng có cửa sổ và biểu tượng riêng, mở được từ Start hoặc màn hình Desktop.</li></ol>');
+  modal('<h3>Cài Xưởng Maket thành ứng dụng</h3>'+msg+'<p style="font-size:14px;color:var(--mut)">Cài xong dùng được cả khi không có mạng.</p><div class="row" style="justify-content:flex-end"><button class="btn pri" data-x>Đã hiểu</button></div>',b=>{b.querySelector('[data-x]').onclick=closeM})}}
 start();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
