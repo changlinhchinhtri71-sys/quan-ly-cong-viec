@@ -95,6 +95,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 .camo-sw{min-height:58px;background-size:cover;background-position:center;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;display:flex;align-items:flex-end;justify-content:flex-start;padding:6px 8px!important;font-size:12.5px;border:2px solid transparent!important}.camo-sw.on{border-color:var(--gold)!important}
 .card b{font-family:'Be Vietnam Pro'}
+.strbox .srow{display:grid;grid-template-columns:42px 40px minmax(0,1fr) 40px 52px;gap:6px;align-items:center}.strbox .srow .btn{min-height:36px;padding:0}.strbox .srow b{text-align:right;font-size:14px}.strbox input[type=range]{accent-color:var(--red);min-height:34px;width:100%}.strbox .row .btn{min-height:36px;font-size:13.5px;padding:4px 10px}
 .fmts{display:grid;gap:8px;margin-bottom:10px}
 .fmt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;cursor:pointer}
 .fmt:has(input:checked){border-color:var(--red);background:var(--red2)}
@@ -225,7 +226,7 @@ const imgs={};
 
 /* ---------- item factories ---------- */
 const base=o=>Object.assign({id:nid(),x:0,y:0,w:50,h:20,rot:0,op:1,lock:false,hide:false},o);
-const TX=o=>base(Object.assign({type:'text',name:'Chữ',text:'Nội dung',font:'Be Vietnam Pro',wt:800,it:false,ul:false,size:10,color:'#000000',stroke:'',sw:0,align:'center',lh:1.15,ls:0,sx:100,fit:true,upper:false},o));
+const TX=o=>base(Object.assign({type:'text',name:'Chữ',text:'Nội dung',font:'Be Vietnam Pro',wt:800,it:false,ul:false,size:10,color:'#000000',stroke:'',sw:0,align:'center',lh:1.15,ls:0,sx:100,sy:100,fit:true,upper:false},o));
 const RC=o=>base(Object.assign({type:'rect',name:'Hình chữ nhật',fill:'#da251d',fill2:'#ffe600',grad:'none',stroke:'',sw:0,r:0},o));
 const FR=o=>base(Object.assign({type:'frame',name:'Khung',style:'double',c1:'#ffe600',c2:'#e86fa6',c3:'#2e7d32',c4:'#a8741a',t:10},o));
 const PA=o=>base(Object.assign({type:'pattern',name:'Hoa văn',style:'guilloche',color:'#d4a017',dens:12,op:.35,lock:true},o));
@@ -354,12 +355,12 @@ function scallops(c,x,y,w,h,r){const sides=[[x,y,w,0],[x+w,y,h,Math.PI/2],[x+w,y
   for(let i=0;i<n;i++){c.moveTo(i*st,0);c.arc(i*st+st/2,0,st/2,Math.PI,0,true)}c.stroke();c.restore()}}
 const R={
  text(c,it,W,H,k,rw){let s=fillTxt(it.text||'',rw).normalize('NFC');if(it.upper)s=s.toLocaleUpperCase('vi');const lines=s.split('\n');
-  let fs=it.size*k;const sx=(it.sx||100)/100;const F=f=>`${it.it?'italic ':''}${it.wt} ${f}px "${it.font}"`;
+  let fs=it.size*k;const sx=(it.sx||100)/100,sy=(it.sy||100)/100;const W2=W/sx,H2=H/sy;const F=f=>`${it.it?'italic ':''}${it.wt} ${f}px "${it.font}"`;
   const set=()=>{c.font=F(fs);setLS(c,(it.ls||0)*fs)};set();
-  const mw=()=>Math.max(1,...lines.map(l=>c.measureText(l).width))*sx;
-  if(it.fit){const tot=fs*((lines.length-1)*it.lh+1.08);const q=Math.min(1,W/mw(),H/tot);if(q<1){fs*=q*.995;set()}}
-  const lh=fs*it.lh,tot=lh*(lines.length-1)+fs;const mq=c.measureText('Hg');const off=((mq.fontBoundingBoxAscent??fs*.9)-(mq.fontBoundingBoxDescent??fs*.25))/2;let y=(H-tot)/2+fs/2+off;
-  c.textBaseline='alphabetic';c.textAlign=it.align;c.save();c.scale(sx,1);const X=it.align==='left'?0:it.align==='right'?W/sx:W/2/sx;
+  const mw=()=>Math.max(1,...lines.map(l=>c.measureText(l).width));
+  if(it.fit){const tot=fs*((lines.length-1)*it.lh+1.08);const q=Math.min(1,W2/mw(),H2/tot);if(q<1){fs*=q*.995;set()}}
+  const lh=fs*it.lh,tot=lh*(lines.length-1)+fs;const mq=c.measureText('Hg');const off=((mq.fontBoundingBoxAscent??fs*.9)-(mq.fontBoundingBoxDescent??fs*.25))/2;let y=(H2-tot)/2+fs/2+off;
+  c.textBaseline='alphabetic';c.textAlign=it.align;c.save();c.scale(sx,sy);const X=it.align==='left'?0:it.align==='right'?W2:W2/2;
   for(const l of lines){if(it.stroke&&it.sw>0){c.lineJoin='round';c.lineWidth=it.sw*k*2;c.strokeStyle=it.stroke;c.strokeText(l,X,y)}
    c.fillStyle=it.color;c.fillText(l,X,y);
    if(it.ul&&l.trim()){const lw=c.measureText(l).width;const x0=it.align==='left'?X:it.align==='right'?X-lw:X-lw/2;c.fillRect(x0,y-off+fs*.46,lw,Math.max(1,fs*.055))}
@@ -734,7 +735,10 @@ function props(){const p=$('#props');const it=getSel();const ns=$('#nSua');if(ns
   <div class="f"><span>Canh lề</span><div class="seg" data-seg="align"><button data-v="left">Trái</button><button data-v="center">Giữa</button><button data-v="right">Phải</button></div></div>
   ${colr('Màu chữ','color')}
   <div class="g2">${chk('Chữ in hoa','upper')}${chk('Nghiêng','it')}${chk('Gạch chân','ul')}${chk('Tự co vừa khung','fit')}</div>
-  ${num('Độ rộng chữ (%)','sx',5,30)}
+  <div class="f strbox"><span><b>Co giãn chữ</b> (kéo cạnh khung chữ trên bản vẽ cũng được)</span>
+   <div class="srow"><span>Cao</span><button class="btn" data-st="sy:-5" aria-label="Thấp xuống">−</button><input type="range" id="syR" min="30" max="300" step="1"><button class="btn" data-st="sy:5" aria-label="Cao lên">+</button><b id="syV"></b></div>
+   <div class="srow"><span>Rộng</span><button class="btn" data-st="sx:-5" aria-label="Hẹp lại">−</button><input type="range" id="sxR" min="30" max="200" step="1"><button class="btn" data-st="sx:5" aria-label="Bè ra">+</button><b id="sxV"></b></div>
+   <div class="row" style="margin-top:4px"><button class="btn" data-sp="80,140">Cao, gầy</button><button class="btn" data-sp="100,125">Cao lên</button><button class="btn" data-sp="115,85">Thấp, bè</button><button class="btn" data-sp="100,100">Như cũ</button></div></div>
   ${num('Giãn chữ (khoảng cách)','ls',.01)}
   ${colr('Viền chữ','stroke',1)}${num('Độ dày viền chữ (mm)','sw',.1,0)}`}
  if(['rect','band','ell','star'].includes(it.type)){h+=`${colr('Màu tô','fill',1)}${selF('Kiểu tô','grad',GRAD)}${it.grad&&it.grad!=='none'?colr('Màu thứ hai','fill2'):''}${colr('Màu viền','stroke',1)}${num('Độ dày viền (mm)','sw',.1,0)}`;
@@ -765,6 +769,11 @@ function bindProps(p,obj){const isDoc=obj===doc;
  p.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{pushHist();obj[b.dataset.sw]=b.dataset.c;changed();props()});
  p.querySelectorAll('[data-field]').forEach(b=>b.onclick=()=>{const ta=p.querySelector('#pText');pushHist();const s=ta.selectionStart??ta.value.length,e=ta.selectionEnd??s;const ins='{'+b.dataset.field+'}';obj.text=ta.value.slice(0,s)+ins+ta.value.slice(e);ta.value=obj.text;changed()});
  p.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
+ if(obj.type==='text'){const sxR=p.querySelector('#sxR'),syR=p.querySelector('#syR');const showS=()=>{sxR.value=obj.sx||100;syR.value=obj.sy||100;p.querySelector('#sxV').textContent=Math.round(obj.sx||100)+'%';p.querySelector('#syV').textContent=Math.round(obj.sy||100)+'%'};
+  const setS=(k,v)=>{v=Math.max(10,Math.min(k==='sy'?500:400,Math.round(v)));const o=obj[k]||100;if(v===o)return;const cx0=obj.x+obj.w/2,cy0=obj.y+obj.h/2;if(k==='sy'){obj.h=obj.h*v/o;obj.y=cy0-obj.h/2}else{obj.w=obj.w*v/o;obj.x=cx0-obj.w/2}obj[k]=v;showS();changed();syncProps()};
+  for(const[R_,k]of[[sxR,'sx'],[syR,'sy']]){R_.addEventListener('pointerdown',pushHist);R_.addEventListener('keydown',pushHist);R_.addEventListener('input',()=>setS(k,+R_.value))}
+  p.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{pushHist();const[k,d]=b.dataset.st.split(':');setS(k,(obj[k]||100)+ +d)});
+  p.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{pushHist();const[a,c2]=b.dataset.sp.split(',').map(Number);setS('sx',a);setS('sy',c2)});showS()}
  p.querySelectorAll('[data-cpal]').forEach(b=>b.onclick=()=>{pushHist();obj.pal=+b.dataset.cpal;changed();props()});
  const pp=p.querySelector('#pPreset');if(pp)pp.onchange=()=>{if(!pp.value)return;pushHist();obj.text=pp.value;const tg=doc.items.find(i=>i.type==='text'&&i.name==='Tặng');if(tg)tg.text=pp.value==='GIẤY KHEN'?'TẶNG':'TẶNG DANH HIỆU';after()};
  const lr=p.querySelector('#lhR');if(lr&&obj.type==='text'){const show=()=>{lr.value=obj.lh;p.querySelector('#lhV').textContent=(Math.round(obj.lh*100)/100).toLocaleString('vi');const n=(obj.text||'').split('\n').length;p.querySelector('#lhHint').textContent=n<2?'Chữ đang có 1 dòng. Bấm Enter trong ô nội dung để xuống dòng, khi đó mới chỉnh được khoảng cách.':'Khung chữ tự cao lên hoặc thấp xuống, cỡ chữ giữ nguyên.'};
@@ -885,12 +894,13 @@ cv.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointe
  else if(d.m==='size'){const o=d.o,a=(o.rot||0)*Math.PI/180;const lx=dx*Math.cos(-a)-dy*Math.sin(-a),ly=dx*Math.sin(-a)+dy*Math.cos(-a);
   let w=Math.max(.5,o.w+d.hx*lx),h=Math.max(.5,o.h+d.hy*ly);
   const corner=d.hx&&d.hy;if(corner&&(o.type==='image'||o.type==='emblem'||o.type==='text'||e.shiftKey)){const q=Math.max(w/o.w,h/o.h);w=o.w*q;h=o.h*q;if(o.type==='text'){it.size=o.size*q;it.sw=o.sw*q}}
+  else if(o.type==='text'&&!corner){if(d.hx)it.sx=Math.max(10,Math.min(400,Math.round((o.sx||100)*w/o.w)));if(d.hy)it.sy=Math.max(10,Math.min(500,Math.round((o.sy||100)*h/o.h)))}
   const dw=w-o.w,dh=h-o.h;const cxl=d.hx*dw/2,cyl=d.hy*dh/2;const ccx=o.x+o.w/2+cxl*Math.cos(a)-cyl*Math.sin(a),ccy=o.y+o.h/2+cxl*Math.sin(a)+cyl*Math.cos(a);
   it.w=w;it.h=h;it.x=ccx-w/2;it.y=ccy-h/2}
  else if(d.m==='rot'){const cxm=it.x+it.w/2,cym=it.y+it.h/2;let ang=Math.atan2(p.my-cym,p.mx-cxm)*180/Math.PI+90;ang=((ang%360)+360)%360;
   const sn=Math.round(ang/90)*90;if(Math.abs(ang-sn)<4||e.shiftKey)ang=e.shiftKey?Math.round(ang/15)*15:sn;if(ang>180)ang-=360;it.rot=Math.round(ang*10)/10}
  syncProps();draw()});
-const endDrag=e=>{ptrs.delete(e.pointerId);if(pinch){if(ptrs.size<2)pinch=null;drag=null;return}
+const endDrag=e=>{ptrs.delete(e.pointerId);if(drag&&drag.pushed&&drag.m==='size'&&drag.it.type==='text')setTimeout(props,0);if(pinch){if(ptrs.size<2)pinch=null;drag=null;return}
  if(drag&&drag.m==='move'&&!drag.pushed&&e.pointerType!=='mouse'){const now=Date.now();if(drag.it.type==='text'&&lastTap.id===drag.it.id&&now-lastTap.t<400){openEdit(drag.it)}lastTap={t:now,id:drag.it.id}}
  if(drag&&drag.pushed){autosave();layers()}drag=null;guides=[];draw()};
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
